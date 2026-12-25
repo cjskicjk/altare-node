@@ -1,4 +1,4 @@
-// Altare sing-box: VLESS + Hysteria2 + SOCKS5
+// Altare sing-box: VLESS + Hysteria2 + TUIC
 const { execSync, spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -49,14 +49,13 @@ function writeConfig(uuid) {
   const cfg = { log: { level: 'info' }, inbounds: [
     { type: 'vless', tag: 'vless-in', listen: '0.0.0.0', listen_port: PORT, users: [{ uuid, flow: '' }] },
     { type: 'hysteria2', tag: 'hy2-in', listen: '0.0.0.0', listen_port: HY2_PORT, users: [{ password: uuid }], tls: { enabled: true, server_name: HOST, certificate_path: cert, key_path: key } },
-    { type: 'socks', tag: 'socks-in', listen: '0.0.0.0', listen_port: SOCKS_PORT, users: [{ username: 'xiaokeai', password: uuid }] },
+    { type: 'tuic', tag: 'tuic-in', listen: '0.0.0.0', listen_port: SOCKS_PORT, users: [{ uuid, password: uuid }], congestion_control: 'bbr', tls: { enabled: true, server_name: HOST, alpn: ['h3'], certificate_path: cert, key_path: key } },
   ], outbounds: [{ type: 'direct', tag: 'direct' }] };
   fs.writeFileSync(path.join(DIR, 'sb-config.json'), JSON.stringify(cfg, null, 2));
-  const auth = Buffer.from(`xiaokeai:${uuid}`).toString('base64');
   const lines = [
     `vless://${uuid}@${HOST}:${PORT}?encryption=none&security=none&type=tcp#Altare-VLESS`,
     `hysteria2://${uuid}@${HOST}:${HY2_PORT}?insecure=1&sni=${HOST}#Altare-Hy2`,
-    `socks5://${auth}@${HOST}:${SOCKS_PORT}#Altare-SOCKS5`,
+    `tuic://${uuid}:${uuid}@${HOST}:${SOCKS_PORT}?congestion_control=bbr&udp_relay_mode=native&alpn=h3&allow_insecure=1&sni=${HOST}#Altare-TUIC`,
   ];
   fs.writeFileSync(path.join(DIR, 'sub.txt'), lines.join('\n') + '\n');
   log('sub.txt 已写三条, 端口', PORT, HY2_PORT, SOCKS_PORT);
